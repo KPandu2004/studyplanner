@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Countdown & Study Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 100%;
+            background-color: #3b82f6;
+        }
+        .flowchart-arrow {
+            position: relative;
+        }
+        .flowchart-arrow::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 15px solid #3b82f6;
+        }
+        @media (max-width: 768px) {
+            .timeline-item::before {
+                left: 20px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="mb-10 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-blue-600 mb-2">Exam Countdown & Study Planner</h1>
+            <p class="text-gray-600">Organize your study schedule effectively for better results</p>
+        </header>
+
+        <div class="flex flex-col lg:flex-row gap-8">
+            <!-- Input Form -->
+            <div class="lg:w-1/3 bg-white rounded-lg shadow-lg p-6 h-fit">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Create New Study Plan</h2>
+                
+                <form id="examForm" class="space-y-4">
+                    <div>
+                        <label for="examName" class="block text-sm font-medium text-gray-700 mb-1">Exam Name</label>
+                        <input type="text" id="examName" required 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label for="examDate" class="block text-sm font-medium text-gray-700 mb-1">Exam Date</label>
+                        <input type="date" id="examDate" required 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label for="studyTopics" class="block text-sm font-medium text-gray-700 mb-1">Study Topics (comma separated)</label>
+                        <textarea id="studyTopics" rows="3" required 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="e.g. Mathematics, Physics, Chemistry"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label for="subTopics" class="block text-sm font-medium text-gray-700 mb-1">Sub-topics (comma separated)</label>
+                        <textarea id="subTopics" rows="3" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="e.g. Algebra, Calculus, Optics"></textarea>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="topicHours" class="block text-sm font-medium text-gray-700 mb-1">Hours per Topic</label>
+                            <input type="number" id="topicHours" min="0" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label for="topicMinutes" class="block text-sm font-medium text-gray-700 mb-1">Minutes per Topic</label>
+                            <input type="number" id="topicMinutes" min="0" max="59" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="subtopicHours" class="block text-sm font-medium text-gray-700 mb-1">Hours per Sub-topic</label>
+                            <input type="number" id="subtopicHours" min="0" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label for="subtopicMinutes" class="block text-sm font-medium text-gray-700 mb-1">Minutes per Sub-topic</label>
+                            <input type="number" id="subtopicMinutes" min="0" max="59" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition duration-200">
+                        Add Exam Plan
+                    </button>
+                </form>
+                
+                <div class="mt-6">
+                    <button id="showPlansBtn" 
+                        class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-md transition duration-200">
+                        <i class="fas fa-history mr-2"></i>Show Previous Plans
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Display Area -->
+            <div class="lg:w-2/3">
+                <div id="countdownSection" class="bg-white rounded-lg shadow-lg p-6 mb-8 hidden">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex justify-between items-center">
+                        <span>Exam Countdown</span>
+                        <span id="daysLeft" class="text-blue-600 font-bold"></span>
+                    </h2>
+                    <div id="countdown" class="grid grid-cols-4 gap-4 text-center">
+                        <div class="bg-gray-100 p-4 rounded-lg">
+                            <div class="text-3xl font-bold text-blue-600" id="days">00</div>
+                            <div class="text-sm text-gray-500">Days</div>
+                        </div>
+                        <div class="bg-gray-100 p-4 rounded-lg">
+                            <div class="text-3xl font-bold text-blue-600" id="hours">00</div>
+                            <div class="text-sm text-gray-500">Hours</div>
+                        </div>
+                        <div class="bg-gray-100 p-4 rounded-lg">
+                            <div class="text-3xl font-bold text-blue-600" id="minutes">00</div>
+                            <div class="text-sm text-gray-500">Minutes</div>
+                        </div>
+                        <div class="bg-gray-100 p-4 rounded-lg">
+                            <div class="text-3xl font-bold text-blue-600" id="seconds">00</div>
+                            <div class="text-sm text-gray-500">Seconds</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="studyPlanSection" class="bg-white rounded-lg shadow-lg p-6 hidden">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex justify-between items-center">
+                        <span>Study Plan</span>
+                        <button id="deletePlanBtn" class="text-red-600 hover:text-red-800 text-sm">
+                            <i class="fas fa-trash-alt mr-1"></i>Delete Plan
+                        </button>
+                    </h2>
+                    <div id="studyPlan"></div>
+                </div>
+                
+                <div id="previousPlansSection" class="bg-white rounded-lg shadow-lg p-6 hidden">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4">Previous Study Plans</h2>
+                    <div id="previousPlansList" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const examForm = document.getElementById('examForm');
+            const showPlansBtn = document.getElementById('showPlansBtn');
+            const countdownSection = document.getElementById('countdownSection');
+            const studyPlanSection = document.getElementById('studyPlanSection');
+            const previousPlansSection = document.getElementById('previousPlansSection');
+            const deletePlanBtn = document.getElementById('deletePlanBtn');
+            const daysElement = document.getElementById('days');
+            const hoursElement = document.getElementById('hours');
+            const minutesElement = document.getElementById('minutes');
+            const secondsElement = document.getElementById('seconds');
+            const daysLeftElement = document.getElementById('daysLeft');
+            
+            // Current Plan Variables
+            let currentPlanId = null;
+            
+            // Form Submission
+            examForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const examName = document.getElementById('examName').value;
+                const examDate = document.getElementById('examDate').value;
+                const studyTopics = document.getElementById('studyTopics').value
+                    .split(',')
+                    .map(topic => topic.trim())
+                    .filter(topic => topic.length > 0);
+                const subTopics = document.getElementById('subTopics').value
+                    .split(',')
+                    .map(topic => topic.trim())
+                    .filter(topic => topic.length > 0);
+                const topicHours = parseInt(document.getElementById('topicHours').value) || 0;
+                const topicMinutes = parseInt(document.getElementById('topicMinutes').value) || 0;
+                const subtopicHours = parseInt(document.getElementById('subtopicHours').value) || 0;
+                const subtopicMinutes = parseInt(document.getElementById('subtopicMinutes').value) || 0;
+                
+                // Input validation
+                if (studyTopics.length === 0) {
+                    alert('Please enter at least one study topic');
+                    return;
+                }
+                
+                // Create study plan
+                const planId = 'plan-' + Date.now();
+                const plan = {
+                    id: planId,
+                    examName,
+                    examDate,
+                    studyTopics,
+                    subTopics,
+                    topicHours,
+                    topicMinutes,
+                    subtopicHours,
+                    subtopicMinutes,
+                    createdAt: new Date().toISOString()
+                };
+                
+                // Save to localStorage
+                savePlan(plan);
+                
+                // Display the new plan
+                displayPlan(plan);
+                
+                // Reset form
+                examForm.reset();
+            });
+            
+            // Show Previous Plans
+            showPlansBtn.addEventListener('click', function() {
+                if (previousPlansSection.classList.contains('hidden')) {
+                    displayPreviousPlans();
+                    previousPlansSection.classList.remove('hidden');
+                    countdownSection.classList.add('hidden');
+                    studyPlanSection.classList.add('hidden');
+                } else {
+                    previousPlansSection.classList.add('hidden');
+                }
+            });
+            
+            // Delete Current Plan
+            deletePlanBtn.addEventListener('click', function() {
+                if (currentPlanId && confirm('Are you sure you want to delete this study plan?')) {
+                    deletePlan(currentPlanId);
+                    studyPlanSection.classList.add('hidden');
+                    countdownSection.classList.add('hidden');
+                }
+            });
+            
+            // Storage Functions
+            function savePlan(plan) {
+                const plans = getPlans();
+                plans.push(plan);
+                localStorage.setItem('studyPlans', JSON.stringify(plans));
+            }
+            
+            function getPlans() {
+                return JSON.parse(localStorage.getItem('studyPlans')) || [];
+            }
+            
+            function deletePlan(planId) {
+                const plans = getPlans().filter(plan => plan.id !== planId);
+                localStorage.setItem('studyPlans', JSON.stringify(plans));
+            }
+            
+            // Display Functions
+            function displayPlan(plan) {
+                currentPlanId = plan.id;
+                
+                // Display countdown
+                updateCountdown(plan.examDate);
+                setInterval(() => updateCountdown(plan.examDate), 1000);
+                countdownSection.classList.remove('hidden');
+                
+                // Generate study plan
+                const studyPlanElement = document.getElementById('studyPlan');
+                studyPlanElement.innerHTML = '';
+                
+                // Exam info
+                const examInfo = document.createElement('div');
+                examInfo.className = 'mb-6';
+                examInfo.innerHTML = `
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">${plan.examName}</h3>
+                    <p class="text-gray-600">Exam Date: ${formatDate(plan.examDate)}</p>
+                    <p class="text-gray-600">Created: ${formatDate(plan.createdAt)}</p>
+                `;
+                studyPlanElement.appendChild(examInfo);
+                
+                // Timeline for topics
+                const timeline = document.createElement('div');
+                timeline.className = 'relative pt-8';
+                
+                // Calculate time per topic
+                const timePerTopic = plan.topicHours * 60 + plan.topicMinutes;
+                const timePerSubtopic = plan.subtopicHours * 60 + plan.subtopicMinutes;
+                
+                // Add topics to timeline
+                plan.studyTopics.forEach((topic, index) => {
+                    const topicItem = document.createElement('div');
+                    topicItem.className = `timeline-item relative mb-10 pb-10 ${index % 2 === 0 ? 'pl-12 pr-6' : 'pr-12 pl-6'}`;
+                    
+                    // Topic card
+                    const topicCard = document.createElement('div');
+                    topicCard.className = 'bg-white p-4 rounded-lg shadow-md border border-gray-200 flowchart-arrow';
+                    
+                    // Topic header
+                    const topicHeader = document.createElement('div');
+                    topicHeader.className = 'flex justify-between items-center mb-2';
+                    topicHeader.innerHTML = `
+                        <h4 class="font-semibold text-blue-600">${topic}</h4>
+                        <span class="text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded">${formatTime(timePerTopic)}</span>
+                    `;
+                    topicCard.appendChild(topicHeader);
+                    
+                    // Sub-topics if any
+                    if (plan.subTopics.length > 0) {
+                        const subtopicsContainer = document.createElement('div');
+                        subtopicsContainer.className = 'mt-3';
+                        
+                        const subtopicsList = document.createElement('ul');
+                        subtopicsList.className = 'space-y-2 pl-4 border-l-2 border-blue-200';
+                        
+                        plan.subTopics.forEach(subtopic => {
+                            const subtopicItem = document.createElement('li');
+                            subtopicItem.className = 'text-sm text-gray-700 flex justify-between';
+                            subtopicItem.innerHTML = `
+                                <span>${subtopic}</span>
+                                <span class="text-gray-500">${formatTime(timePerSubtopic)}</span>
+                            `;
+                            subtopicsList.appendChild(subtopicItem);
+                        });
+                        
+                        subtopicsContainer.appendChild(subtopicsList);
+                        topicCard.appendChild(subtopicsContainer);
+                    }
+                    
+                    topicItem.appendChild(topicCard);
+                    timeline.appendChild(topicItem);
+                });
+                
+                studyPlanElement.appendChild(timeline);
+                studyPlanSection.classList.remove('hidden');
+                previousPlansSection.classList.add('hidden');
+            }
+            
+            function displayPreviousPlans() {
+                const previousPlansList = document.getElementById('previousPlansList');
+                previousPlansList.innerHTML = '';
+                
+                const plans = getPlans();
+                
+                if (plans.length === 0) {
+                    previousPlansList.innerHTML = `
+                        <div class="text-center py-8 text-gray-500">
+                            <i class="fas fa-book-open text-4xl mb-4"></i>
+                            <p>No study plans found</p>
+                            <p class="text-sm mt-2">Create your first study plan using the form on the left</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                plans.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(plan => {
+                    const planCard = document.createElement('div');
+                    planCard.className = 'bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition cursor-pointer';
+                    planCard.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-semibold text-gray-800">${plan.examName}</h3>
+                                <p class="text-sm text-gray-600">Exam Date: ${formatDate(plan.examDate)}</p>
+                                <p class="text-xs text-gray-500">Created: ${formatDate(plan.createdAt)}</p>
+                            </div>
+                            <span class="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded">
+                                ${plan.studyTopics.length} topics
+                            </span>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <button class="text-blue-600 hover:text-blue-800 text-sm view-plan-btn" data-id="${plan.id}">
+                                <i class="fas fa-eye mr-1"></i>View
+                            </button>
+                            <button class="text-red-600 hover:text-red-800 text-sm delete-plan-btn" data-id="${plan.id}">
+                                <i class="fas fa-trash-alt mr-1"></i>Delete
+                            </button>
+                        </div>
+                    `;
+                    
+                    previousPlansList.appendChild(planCard);
+                });
+                
+                // Add event listeners to the new buttons
+                document.querySelectorAll('.view-plan-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const planId = this.getAttribute('data-id');
+                        const plan = getPlans().find(p => p.id === planId);
+                        if (plan) displayPlan(plan);
+                    });
+                });
+                
+                document.querySelectorAll('.delete-plan-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const planId = this.getAttribute('data-id');
+                        if (confirm('Are you sure you want to delete this study plan?')) {
+                            deletePlan(planId);
+                            displayPreviousPlans();
+                        }
+                    });
+                });
+            }
+            
+            // Countdown Functions
+            function updateCountdown(examDate) {
+                const now = new Date();
+                const examTime = new Date(examDate);
+                const diff = examTime - now;
+                
+                if (diff <= 0) {
+                    daysElement.textContent = '00';
+                    hoursElement.textContent = '00';
+                    minutesElement.textContent = '00';
+                    secondsElement.textContent = '00';
+                    daysLeftElement.textContent = 'Exam has passed';
+                    return;
+                }
+                
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                
+                daysElement.textContent = padZero(days);
+                hoursElement.textContent = padZero(hours);
+                minutesElement.textContent = padZero(minutes);
+                secondsElement.textContent = padZero(seconds);
+                
+                daysLeftElement.textContent = days === 1 ? `${days} day left` : `${days} days left`;
+            }
+            
+            // Helper Functions
+            function padZero(number) {
+                return number < 10 ? `0${number}` : number;
+            }
+            
+            function formatDate(dateString) {
+                const options = { year: 'numeric', month: 'long', day: 'numeric' };
+                return new Date(dateString).toLocaleDateString(undefined, options);
+            }
+            
+            function formatTime(totalMinutes) {
+                const hours = Math.floor(totalMinutes / 60);
+                const minutes = totalMinutes % 60;
+                
+                return hours > 0 
+                    ? `${hours}h ${minutes}m` 
+                    : `${minutes}m`;
+            }
+            
+            // Initialize
+            displayPreviousPlans();
+        });
+    </script>
+</body>
+</html>
+
